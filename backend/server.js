@@ -9,6 +9,7 @@ app.use(express.json());
 
 // Rutas
 app.use('/api/habits', require('./routes/habitRoutes'));
+app.use('/api/auth', require('./routes/authRoutes'));
 
 // Conexión a MongoDB
 mongoose.connect(process.env.MONGO_URI)
