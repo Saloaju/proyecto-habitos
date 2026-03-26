@@ -1,23 +1,31 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
+import axios from '../lib/axios'; // Usamos nuestra instancia con el interceptor de JWT
 
-// Thunk para obtener la lista de hábitos desde el backend
+// 1. Thunk para obtener la lista de hábitos
 export const fetchHabits = createAsyncThunk('habits/fetchHabits', async () => {
-    const response = await axios.get('http://localhost:5000/api/habits');
+    const response = await axios.get('/habits');
     return response.data;
 });
 
-// Thunk para marcar un hábito como "Done" (realizado) y actualizar la racha
+// 2. Thunk para marcar un hábito como "Done"
 export const markHabitDone = createAsyncThunk('habits/markHabitDone', async (id) => {
-    const response = await axios.put(`http://localhost:5000/api/habits/${id}/done`);
-    return response.data; // Retorna el hábito actualizado desde el backend
+    const response = await axios.put(`/habits/${id}/done`);
+    return response.data;
+});
+
+// 3. NUEVO THUNK (Paso 5): Para crear un nuevo hábito
+export const addHabit = createAsyncThunk('habits/addHabit', async (name) => {
+    // Hacemos un POST a /habits enviando el nombre del hábito
+    const response = await axios.post('/habits', { name });
+    // Retorna el hábito recién creado (con su _id, racha en 0, etc.)
+    return response.data; 
 });
 
 const habitSlice = createSlice({
     name: 'habits',
     initialState: {
         list: [],
-        status: 'idle', // Puede ser: 'idle' | 'loading' | 'succeeded' | 'failed'
+        status: 'idle',
         error: null
     },
     reducers: {},
@@ -29,7 +37,7 @@ const habitSlice = createSlice({
             })
             .addCase(fetchHabits.fulfilled, (state, action) => {
                 state.status = 'succeeded';
-                state.list = action.payload; // Guardamos todos los hábitos en el estado
+                state.list = action.payload;
             })
             .addCase(fetchHabits.rejected, (state, action) => {
                 state.status = 'failed';
@@ -38,13 +46,17 @@ const habitSlice = createSlice({
             
             // --- Casos para markHabitDone ---
             .addCase(markHabitDone.fulfilled, (state, action) => {
-                // Buscamos en la lista actual el hábito que acabamos de actualizar
                 const index = state.list.findIndex(habit => habit._id === action.payload._id);
-                
                 if (index !== -1) {
-                    // Reemplazamos el hábito viejo por el nuevo (que ya trae la racha actualizada)
                     state.list[index] = action.payload;
                 }
+            })
+            
+            // --- NUEVO CASO (Paso 5): Actualizar la lista al agregar un hábito ---
+            .addCase(addHabit.fulfilled, (state, action) => {
+                // Al crearse correctamente en el backend, lo insertamos al final de nuestra lista local
+                // Esto hace que aparezca en la pantalla automáticamente sin tener que recargar la página
+                state.list.push(action.payload);
             });
     }
 });
